@@ -73,6 +73,7 @@ export default function Dashboard() {
 
   const recentSignals = signals.slice(0, 4);
   const openTrades = trades.filter(t => t.status === "open");
+
   const chartWidth = SCREEN_WIDTH - 32;
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
@@ -172,10 +173,30 @@ export default function Dashboard() {
         <View style={[styles.chartCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.chartHeader}>
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Price Action</Text>
-            <Text style={[styles.candleCount, { color: colors.mutedForeground }]}>last {Math.min(candles.length, 40)} candles</Text>
+            <View style={styles.chartHeaderRight}>
+              {openTrades.length > 0 && (
+                <View style={styles.legendRow}>
+                  <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+                  <Text style={[styles.legendText, { color: colors.mutedForeground }]}>Entry</Text>
+                  <View style={[styles.legendDot, { backgroundColor: colors.green }]} />
+                  <Text style={[styles.legendText, { color: colors.mutedForeground }]}>TP</Text>
+                  <View style={[styles.legendDot, { backgroundColor: colors.red }]} />
+                  <Text style={[styles.legendText, { color: colors.mutedForeground }]}>SL</Text>
+                </View>
+              )}
+              <Text style={[styles.candleCount, { color: colors.mutedForeground }]}>
+                {Math.min(candles.length, 40)} candles
+              </Text>
+            </View>
           </View>
           {candles.length > 0 ? (
-            <MiniChart candles={candles} height={110} width={chartWidth - 32} count={40} />
+            <MiniChart
+              candles={candles}
+              openTrades={openTrades}
+              height={110}
+              width={chartWidth - 32}
+              count={40}
+            />
           ) : (
             <View style={styles.chartPlaceholder}>
               <Text style={{ color: colors.mutedForeground }}>Loading chart...</Text>
@@ -296,7 +317,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
-  chartHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
+  chartHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 },
+  chartHeaderRight: { alignItems: "flex-end", gap: 4 },
+  legendRow: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendDot: { width: 6, height: 6, borderRadius: 3 },
+  legendText: { fontSize: 10, fontFamily: "Inter_400Regular" },
   chartPlaceholder: { height: 110, justifyContent: "center", alignItems: "center" },
   candleCount: { fontSize: 11, fontFamily: "Inter_400Regular" },
   section: {
