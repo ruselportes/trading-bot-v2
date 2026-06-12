@@ -50,6 +50,7 @@ export default function Dashboard() {
     winRate,
     totalPnl,
     openTradesCount,
+    dataSource,
   } = useBot();
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -83,9 +84,15 @@ export default function Dashboard() {
       <View style={[styles.header, { paddingTop: topPad + 12, backgroundColor: colors.background, borderBottomColor: colors.border }]}>
         <View>
           <Text style={[styles.pair, { color: colors.foreground }]}>{settings.selectedPair}</Text>
-          <Text style={[styles.timeframe, { color: colors.mutedForeground }]}>
-            {settings.timeframe} · SMC Strategy
-          </Text>
+          <View style={styles.sourceRow}>
+            <View style={[
+              styles.sourceDot,
+              { backgroundColor: dataSource === "live" ? colors.green : dataSource === "connecting" ? colors.orange : colors.mutedForeground }
+            ]} />
+            <Text style={[styles.timeframe, { color: colors.mutedForeground }]}>
+              {settings.timeframe} · {dataSource === "live" ? "Binance Live" : dataSource === "connecting" ? "Connecting…" : "Simulated"}
+            </Text>
+          </View>
         </View>
         <View style={styles.priceBlock}>
           <Text style={[styles.price, { color: priceUp ? colors.green : colors.red }]}>
@@ -251,7 +258,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   pair: { fontSize: 18, fontFamily: "Inter_700Bold" },
-  timeframe: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 2 },
+  sourceRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 3 },
+  sourceDot: { width: 6, height: 6, borderRadius: 3 },
+  timeframe: { fontSize: 12, fontFamily: "Inter_400Regular" },
   priceBlock: { alignItems: "flex-end" },
   price: { fontSize: 20, fontFamily: "Inter_700Bold" },
   change: { fontSize: 13, fontFamily: "Inter_500Medium", marginTop: 2 },
