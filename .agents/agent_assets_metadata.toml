@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "hBmrUnJOOydZ9NccM9aS_"
+uri = "file://artifacts/mobile/assets/images/icon.png"
+type = "image"
+title = "smc crypto bot icon"
