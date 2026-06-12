@@ -142,12 +142,13 @@ export default function Dashboard() {
           </Pressable>
         </View>
 
-        {/* Stats Row */}
+        {/* Balance + P&L row */}
         <View style={styles.statsRow}>
           <StatCard
-            label="Total P&L"
-            value={`${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`}
-            valueColor={totalPnl >= 0 ? colors.green : colors.red}
+            label="Balance"
+            value={`$${(settings.accountBalance + totalPnl).toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
+            valueColor={colors.foreground}
+            subtitle={`+P&L: ${totalPnl >= 0 ? "+" : ""}$${totalPnl.toFixed(2)}`}
             flex={1}
           />
           <View style={{ width: 8 }} />

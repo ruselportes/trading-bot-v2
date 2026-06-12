@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import React from "react";
+import React, { useState } from "react";
 import {
   Alert,
   Platform,
@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -78,6 +79,18 @@ export default function SettingsScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { settings, updateSettings, clearHistory, isRunning } = useBot();
+  const [balanceInput, setBalanceInput] = useState(String(settings.accountBalance));
+  const [balanceEditing, setBalanceEditing] = useState(false);
+
+  const commitBalance = () => {
+    const val = parseFloat(balanceInput.replace(/,/g, ""));
+    if (!isNaN(val) && val >= 100) {
+      updateSettings({ accountBalance: val });
+    } else {
+      setBalanceInput(String(settings.accountBalance));
+    }
+    setBalanceEditing(false);
+  };
 
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const botPad = Platform.OS === "web" ? 34 : 0;
@@ -179,7 +192,35 @@ export default function SettingsScreen() {
         {/* Account */}
         <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <SectionTitle title="SIMULATED ACCOUNT" />
-          <InfoRow label="Balance" value={`$${settings.accountBalance.toLocaleString()}`} />
+
+          {/* Editable balance row */}
+          <View style={[styles.balanceRow, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.infoLabel, { color: colors.mutedForeground }]}>Starting Balance</Text>
+            <Pressable
+              onPress={() => setBalanceEditing(true)}
+              style={styles.balanceRight}
+            >
+              {balanceEditing ? (
+                <TextInput
+                  value={balanceInput}
+                  onChangeText={setBalanceInput}
+                  onBlur={commitBalance}
+                  onSubmitEditing={commitBalance}
+                  keyboardType="numeric"
+                  autoFocus
+                  style={[styles.balanceInput, { color: colors.primary, borderBottomColor: colors.primary }]}
+                />
+              ) : (
+                <View style={styles.balanceDisplay}>
+                  <Text style={[styles.infoValue, { color: colors.foreground }]}>
+                    ${settings.accountBalance.toLocaleString()}
+                  </Text>
+                  <Feather name="edit-2" size={12} color={colors.mutedForeground} style={{ marginLeft: 6 }} />
+                </View>
+              )}
+            </Pressable>
+          </View>
+
           <InfoRow label="Mode" value="Paper Trading" />
           <InfoRow label="Exchange" value="Simulated" />
           <Text style={[styles.disclaimer, { color: colors.mutedForeground }]}>
@@ -232,6 +273,10 @@ const styles = StyleSheet.create({
   infoLabel: { fontSize: 13, fontFamily: "Inter_400Regular", flex: 1 },
   infoValue: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1, textAlign: "right" },
   disclaimer: { fontSize: 11, fontFamily: "Inter_400Regular", fontStyle: "italic" },
+  balanceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 10, borderBottomWidth: 1 },
+  balanceRight: { flexDirection: "row", alignItems: "center" },
+  balanceDisplay: { flexDirection: "row", alignItems: "center" },
+  balanceInput: { fontSize: 13, fontFamily: "Inter_500Medium", textAlign: "right", minWidth: 100, borderBottomWidth: 1, paddingBottom: 2 },
   clearBtn: {
     flexDirection: "row",
     alignItems: "center",
