@@ -46,6 +46,7 @@ export default function Dashboard() {
     trades,
     settings,
     currentPrice,
+    livePrice,
     priceChange24h,
     winRate,
     totalPnl,
@@ -54,7 +55,7 @@ export default function Dashboard() {
   } = useBot();
 
   const pulseAnim = useRef(new Animated.Value(1)).current;
-  const prevPrice = useRef(currentPrice);
+  const prevPrice = useRef(livePrice);
 
   useEffect(() => {
     if (!isRunning) return;
@@ -68,8 +69,8 @@ export default function Dashboard() {
     return () => loop.stop();
   }, [isRunning]);
 
-  const priceUp = currentPrice >= prevPrice.current;
-  useEffect(() => { prevPrice.current = currentPrice; }, [currentPrice]);
+  const priceUp = livePrice >= prevPrice.current;
+  useEffect(() => { prevPrice.current = livePrice; }, [livePrice]);
 
   const recentSignals = signals.slice(0, 4);
   const openTrades = trades.filter(t => t.status === "open");
@@ -97,7 +98,7 @@ export default function Dashboard() {
         </View>
         <View style={styles.priceBlock}>
           <Text style={[styles.price, { color: priceUp ? colors.green : colors.red }]}>
-            ${formatPrice(currentPrice, settings.selectedPair)}
+            ${formatPrice(livePrice, settings.selectedPair)}
           </Text>
           <Text style={[styles.change, { color: priceChange24h >= 0 ? colors.green : colors.red }]}>
             {priceChange24h >= 0 ? "+" : ""}{priceChange24h.toFixed(2)}%

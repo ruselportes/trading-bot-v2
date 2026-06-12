@@ -74,6 +74,7 @@ interface BotContextValue {
   trades: Trade[];
   settings: BotSettings;
   currentPrice: number;
+  livePrice: number;
   priceChange24h: number;
   winRate: number;
   totalPnl: number;
@@ -87,8 +88,8 @@ interface BotContextValue {
 
 // ── Binance helpers ───────────────────────────────────────────────────────────
 
-const BINANCE_REST = "https://api.binance.com/api/v3";
-const BINANCE_WS   = "wss://stream.binance.com:9443/ws";
+const BINANCE_REST        = "https://api.binance.com/api/v3";
+const BINANCE_WS_STREAM   = "wss://stream.binance.com:9443/stream?streams=";
 
 function toSymbol(pair: string): string {
   return pair.replace("/", "").toUpperCase(); // "BTC/USDT" → "BTCUSDT"
@@ -377,6 +378,7 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [priceChange24h, setPriceChange24h] = useState(0);
   const [dataSource, setDataSource] = useState<DataSource>("connecting");
+  const [livePrice, setLivePrice] = useState(0);
 
   const wsRef = useRef<WebSocket | null>(null);
   const simIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -502,28 +504,40 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
       setPriceChange24h(change);
       setDataSource("live");
 
-      // Open WebSocket
+      // Open combined WebSocket: kline (chart) + miniTicker (live price)
       const symbol = pair.replace("/", "").toLowerCase();
-      const ws = new WebSocket(`${BINANCE_WS}/${symbol}@kline_${timeframe}`);
+      const streams = `${symbol}@kline_${timeframe}/${symbol}@miniTicker`;
+      const ws = new WebSocket(`${BINANCE_WS_STREAM}${streams}`);
       wsRef.current = ws;
 
       ws.onmessage = (event: MessageEvent) => {
         try {
           const msg = JSON.parse(event.data);
-          if (msg.e !== "kline") return;
-          const k = msg.k;
-          handlePriceUpdate(
-            {
-              timestamp: k.t as number,
-              open: parseFloat(k.o),
-              high: parseFloat(k.h),
-              low: parseFloat(k.l),
-              close: parseFloat(k.c),
-              volume: parseFloat(k.v),
-            },
-            k.x as boolean,
-            pair,
-          );
+          const { stream, data } = msg as { stream: string; data: Record<string, unknown> };
+
+          // miniTicker → update live price immediately (bypasses candle state)
+          if (stream.endsWith("@miniTicker")) {
+            const price = parseFloat(data.c as string);
+            if (price > 0) setLivePrice(price);
+            return;
+          }
+
+          // kline → update chart candles
+          if (data.e === "kline") {
+            const k = data.k as Record<string, unknown>;
+            handlePriceUpdate(
+              {
+                timestamp: k.t as number,
+                open: parseFloat(k.o as string),
+                high: parseFloat(k.h as string),
+                low: parseFloat(k.l as string),
+                close: parseFloat(k.c as string),
+                volume: parseFloat(k.v as string),
+              },
+              k.x as boolean,
+              pair,
+            );
+          }
         } catch (_) {}
       };
 
@@ -609,7 +623,8 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
   return (
     <BotContext.Provider value={{
       isRunning, candles, signals, trades, settings,
-      currentPrice, priceChange24h, winRate, totalPnl,
+      currentPrice, livePrice: livePrice > 0 ? livePrice : currentPrice,
+      priceChange24h, winRate, totalPnl,
       openTradesCount, dataSource,
       startBot, stopBot, updateSettings, clearHistory,
     }}>
