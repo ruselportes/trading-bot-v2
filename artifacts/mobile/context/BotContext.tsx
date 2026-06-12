@@ -387,10 +387,12 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
   const settingsRef = useRef(settings);
   const isRunningRef = useRef(isRunning);
   const candlesRef = useRef(candles);
+  const livePriceRef = useRef(0);
 
   useEffect(() => { settingsRef.current = settings; }, [settings]);
   useEffect(() => { isRunningRef.current = isRunning; }, [isRunning]);
   useEffect(() => { candlesRef.current = candles; }, [candles]);
+  useEffect(() => { livePriceRef.current = livePrice; }, [livePrice]);
 
   // ── Persist ──────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -428,8 +430,8 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
         if (updated.length > 120) updated.shift();
       }
 
-      // Trade monitoring on every price tick
-      const price = newCandle.close;
+      // Trade monitoring on every price tick — use live price when available
+      const price = livePriceRef.current > 0 ? livePriceRef.current : newCandle.close;
       setTrades(prevTrades => {
         const { trades: monitored, anyJustClosed } = monitorTrades(prevTrades, price);
         if (anyJustClosed) {
@@ -518,7 +520,7 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
           // miniTicker → update live price immediately (bypasses candle state)
           if (stream.endsWith("@miniTicker")) {
             const price = parseFloat(data.c as string);
-            if (price > 0) setLivePrice(price);
+            if (price > 0) { setLivePrice(price); livePriceRef.current = price; }
             return;
           }
 
@@ -592,7 +594,7 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
   }, [settings.selectedPair, settings.timeframe]);
 
   // ── Derived stats ─────────────────────────────────────────────────────────
-  const currentPrice = candles.length > 0 ? candles[candles.length - 1].close : 0;
+  const currentPrice = livePrice > 0 ? livePrice : (candles.length > 0 ? candles[candles.length - 1].close : 0);
   const closedTrades = trades.filter(t => t.status !== "open");
   const wins = closedTrades.filter(t => t.status === "closed").length;
   const winRate = closedTrades.length > 0 ? (wins / closedTrades.length) * 100 : 0;
@@ -623,7 +625,7 @@ export function BotProvider({ children }: { children: React.ReactNode }) {
   return (
     <BotContext.Provider value={{
       isRunning, candles, signals, trades, settings,
-      currentPrice, livePrice: livePrice > 0 ? livePrice : currentPrice,
+      currentPrice, livePrice: currentPrice,
       priceChange24h, winRate, totalPnl,
       openTradesCount, dataSource,
       startBot, stopBot, updateSettings, clearHistory,

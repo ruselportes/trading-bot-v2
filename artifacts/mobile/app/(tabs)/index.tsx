@@ -211,8 +211,8 @@ export default function Dashboard() {
             <Text style={[styles.sectionTitle, { color: colors.foreground }]}>Open Trades</Text>
             {openTrades.slice(0, 3).map(t => {
               const unreal = t.direction === "long"
-                ? (currentPrice - t.entryPrice) / t.entryPrice * 100
-                : (t.entryPrice - currentPrice) / t.entryPrice * 100;
+                ? (livePrice - t.entryPrice) / t.entryPrice * 100
+                : (t.entryPrice - livePrice) / t.entryPrice * 100;
               return (
                 <View key={t.id} style={[styles.tradeRow, { borderTopColor: colors.border }]}>
                   <View style={styles.tradeLeft}>
